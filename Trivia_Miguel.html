@@ -1,0 +1,285 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivia de Cultura General</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #dbeafe, #ede9fe);
+  margin: 0;
+  padding: 25px;
+  text-align: center;
+  color: #172554;
+}
+.container {
+  max-width: 650px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px #64748b55;
+}
+header {
+  background: #172554;
+  color: white;
+  padding: 22px;
+  border-radius: 14px;
+}
+h1 { margin-top: 0; }
+.name { font-size: 19px; font-weight: bold; }
+.score {
+  display: flex;
+  justify-content: space-around;
+  margin: 22px 0;
+  font-size: 20px;
+  font-weight: bold;
+}
+.progress {
+  background: #dbeafe;
+  height: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#bar {
+  background: #2563eb;
+  height: 100%;
+  width: 0%;
+  transition: .3s;
+}
+#question {
+  font-size: 22px;
+  margin: 25px 0;
+}
+.option {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border: 2px solid #1d4ed8;
+  border-radius: 10px;
+  background: white;
+  color: #172554;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.option:hover:not(:disabled) {
+  background: #dbeafe;
+}
+.option:disabled { cursor: default; }
+.correct {
+  background: #bbf7d0;
+  border-color: #15803d;
+}
+.wrong {
+  background: #fecaca;
+  border-color: #dc2626;
+}
+button.next, button.restart {
+  background: #1d4ed8;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 25px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 15px;
+}
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+#feedback {
+  font-weight: bold;
+  margin: 15px;
+}
+#result { display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+  <h1>TRIVIA DE CULTURA GENERAL</h1>
+  <p>Participante:</p>
+  <div class="name">Girón Caicedo Miguel Adonis</div>
+</header>
+
+<div class="score">
+  <div>Puntos: <span id="points">0</span>/5</div>
+  <div>Pregunta: <span id="number">1</span>/5</div>
+</div>
+
+<div class="progress">
+  <div id="bar"></div>
+</div>
+
+<div id="game">
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback" aria-live="polite"></p>
+  <button class="next" id="next" disabled>
+    Siguiente pregunta →
+  </button>
+</div>
+
+<div id="result">
+  <h2>¡TRIVIA FINALIZADA!</h2>
+  <h1 id="finalScore"></h1>
+  <h2 id="message"></h2>
+  <p id="detail"></p>
+  <button class="restart" onclick="restartGame()">
+    ↻ Reiniciar partida
+  </button>
+</div>
+
+</div>
+
+<script>
+const questions = [
+{
+  q: "¿Cuál es el planeta más grande del sistema solar?",
+  a: ["Marte", "Júpiter", "Venus", "Mercurio"],
+  c: 1,
+  why: "Júpiter es el planeta más grande."
+},
+{
+  q: "¿Cuál es la capital de Ecuador?",
+  a: ["Guayaquil", "Cuenca", "Quito", "Esmeraldas"],
+  c: 2,
+  why: "Quito es la capital de Ecuador."
+},
+{
+  q: "¿Cuántos continentes existen en el modelo de seis continentes?",
+  a: ["Cuatro", "Cinco", "Seis", "Ocho"],
+  c: 2,
+  why: "El modelo de seis continentes incluye América, Europa, Asia, África, Oceanía y Antártida."
+},
+{
+  q: "¿Quién escribió Don Quijote de la Mancha?",
+  a: ["Pablo Neruda", "Miguel de Cervantes", "Gabriel García Márquez", "Lope de Vega"],
+  c: 1,
+  why: "Fue escrito por Miguel de Cervantes."
+},
+{
+  q: "¿Qué órgano del cuerpo humano bombea la sangre?",
+  a: ["Pulmón", "Cerebro", "Estómago", "Corazón"],
+  c: 3,
+  why: "El corazón bombea la sangre por todo el organismo."
+}
+];
+
+let current = 0;
+let points = 0;
+let answered = false;
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("number").textContent = current + 1;
+  document.getElementById("points").textContent = points;
+  document.getElementById("bar").style.width =
+    (current / questions.length * 100) + "%";
+
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("next").disabled = true;
+  document.getElementById("next").textContent =
+    current === 4 ? "Ver resultado" : "Siguiente pregunta →";
+
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+
+  q.a.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "option";
+    button.textContent =
+      String.fromCharCode(65 + index) + ". " + answer;
+
+    button.onclick = () => selectAnswer(index);
+    answers.appendChild(button);
+  });
+}
+
+function selectAnswer(index) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const buttons = document.querySelectorAll(".option");
+
+  buttons.forEach((button, i) => {
+    button.disabled = true;
+
+    if (i === q.c) {
+      button.classList.add("correct");
+    } else if (i === index) {
+      button.classList.add("wrong");
+    }
+  });
+
+  const feedback = document.getElementById("feedback");
+
+  if (index === q.c) {
+    points++;
+    feedback.textContent = "¡Correcto! " + q.why;
+    feedback.style.color = "#15803d";
+  } else {
+    feedback.textContent = "Incorrecto. " + q.why;
+    feedback.style.color = "#dc2626";
+  }
+
+  document.getElementById("points").textContent = points;
+  document.getElementById("next").disabled = false;
+}
+
+document.getElementById("next").onclick = () => {
+  if (!answered) return;
+
+  if (current < questions.length - 1) {
+    current++;
+    showQuestion();
+  } else {
+    finishGame();
+  }
+};
+
+function finishGame() {
+  document.getElementById("game").style.display = "none";
+  document.getElementById("result").style.display = "block";
+  document.getElementById("bar").style.width = "100%";
+
+  document.getElementById("finalScore").textContent =
+    points + " / 5 puntos";
+
+  document.getElementById("message").textContent =
+    points === 5 ? "¡Excelente! ¡Puntuación perfecta!" :
+    points >= 3 ? "¡Muy buen trabajo!" :
+    "¡Sigue practicando!";
+
+  document.getElementById("detail").textContent =
+    "Respondiste correctamente " + points + " de 5 preguntas.";
+}
+
+function restartGame() {
+  current = 0;
+  points = 0;
+  answered = false;
+
+  document.getElementById("game").style.display = "block";
+  document.getElementById("result").style.display = "none";
+
+  showQuestion();
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
